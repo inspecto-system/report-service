@@ -12,6 +12,7 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
 
+	"github.com/inspecto-system/report-service/internal/core"
 	"github.com/inspecto-system/report-service/internal/testsupport"
 )
 
@@ -23,7 +24,13 @@ var cyrillicMapping = regexp.MustCompile(`<04[0-9A-Fa-f]{2}>`)
 func TestPDFHasPagesFontsAndCyrillic(t *testing.T) {
 	gotenberg := NewGotenberg(testsupport.StartGotenberg(t))
 	photo := uuid.New()
-	html, err := HTML(sample(photo), map[uuid.UUID][]byte{photo: jpegBytes(t)}, "ru", moscow)
+	data := sample(photo)
+	data.Rooms[0].Defects[0].Observation.RepairPlan = &core.RepairPlan{
+		Details: core.RepairPlanDetails{Work: []string{"Восстановить отделку"}},
+		Estimate: &core.RepairEstimate{City: "Воронеж", AsOf: "2027-01-01", Status: "INCOMPLETE",
+			PricedSubtotal: core.MoneyRange{Low: "300.00", High: "300.00"}},
+	}
+	html, err := HTML(data, map[uuid.UUID][]byte{photo: jpegBytes(t)}, "ru", moscow)
 	testsupport.Require(t, err == nil, "HTML: %v", err)
 
 	const limit = 20 << 20
