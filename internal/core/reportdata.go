@@ -94,10 +94,55 @@ type Defect struct {
 
 // Observation of a defect in the inspection.
 type Observation struct {
-	Status   string  `json:"status"`
-	Severity string  `json:"severity"`
-	Comment  string  `json:"comment"`
-	Photos   []Photo `json:"photos"`
+	Status     string      `json:"status"`
+	Severity   string      `json:"severity"`
+	Comment    string      `json:"comment"`
+	Photos     []Photo     `json:"photos"`
+	RepairPlan *RepairPlan `json:"repairPlan"`
+}
+
+// RepairPlan is the optional snapshot confirmed for this observation (api-v0.11.0).
+type RepairPlan struct {
+	Details  RepairPlanDetails `json:"details"`
+	Estimate *RepairEstimate   `json:"estimate"`
+}
+
+// RepairPlanDetails holds the inspector's confirmed text.
+type RepairPlanDetails struct {
+	SeverityReason string   `json:"severityReason"`
+	Work           []string `json:"work"`
+	Materials      []string `json:"materials"`
+}
+
+// RepairEstimate is rendered from the saved rates without recalculation.
+type RepairEstimate struct {
+	City           string         `json:"city"`
+	AsOf           string         `json:"asOf"`
+	Status         string         `json:"status"`
+	Lines          []EstimateLine `json:"lines"`
+	PricedSubtotal MoneyRange     `json:"pricedSubtotal"`
+	Total          *MoneyRange    `json:"total"`
+}
+
+// EstimateLine shows one operation or material and its saved price, when available.
+type EstimateLine struct {
+	Code   string      `json:"code"`
+	Status string      `json:"status"`
+	Amount *MoneyRange `json:"amount"`
+	Source string      `json:"source"`
+}
+
+// MoneyRange preserves the decimal values returned by core.
+type MoneyRange struct {
+	Low  string `json:"low"`
+	High string `json:"high"`
+}
+
+func (m MoneyRange) String() string {
+	if m.Low == m.High {
+		return m.Low
+	}
+	return m.Low + " – " + m.High
 }
 
 // Photo attached to an observation.

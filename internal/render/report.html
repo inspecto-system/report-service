@@ -91,6 +91,28 @@ td.num, th.num { text-align: right; width: 30mm; }
   </div>
   {{with .Defect.Description}}<p>{{.}}</p>{{end}}
   {{with .Observation.Comment}}<p class="muted">{{.}}</p>{{end}}
+  {{with .Observation.RepairPlan}}
+  <h4>{{$.L.RepairPlan}}</h4>
+  {{with .Details.SeverityReason}}<p><b>{{$.L.SeverityReason}}</b> · {{.}}</p>{{end}}
+  {{with .Details.Work}}<p><b>{{$.L.RepairWork}}</b></p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  {{with .Details.Materials}}<p><b>{{$.L.RepairMaterials}}</b></p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul>{{end}}
+  {{with .Estimate}}
+  <h4>{{$.L.RepairEstimate}}</h4>
+  <p>{{.City}} · {{.AsOf}}</p>
+  <table>
+    <tr><th>{{$.L.Item}}</th><th>{{$.L.Result}}</th><th>{{$.L.PriceSource}}</th></tr>
+    {{range .Lines}}
+    <tr><td>{{$.L.EstimateLineName .Code}}</td><td>{{with .Amount}}{{.String}} RUB{{else}}{{$.L.EstimateLineName .Status}}{{end}}</td><td>{{.Source}}</td></tr>
+    {{end}}
+  </table>
+  {{if and (eq .Status "COMPLETE") .Total}}
+  <p><b>{{$.L.EstimateTotal}}</b> · {{.Total.String}} RUB</p>
+  {{else}}
+  <p><b>{{$.L.EstimateIncomplete}}</b></p>
+  <p>{{$.L.EstimateSubtotal}} · {{.PricedSubtotal.String}} RUB</p>
+  {{end}}
+  {{end}}
+  {{end}}
   {{if .Observation.Photos}}
   <div class="photos">
     {{range .Observation.Photos}}{{with index $.Photos .PhotoID}}<figure><img src="{{.}}" alt=""></figure>{{end}}{{end}}

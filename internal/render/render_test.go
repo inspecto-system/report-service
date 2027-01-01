@@ -28,6 +28,46 @@ var moscow = func() *time.Location {
 	return zone
 }()
 
+func TestHTMLShowsSavedRepairPlanAndPartialEstimate(t *testing.T) {
+	data := sample()
+	data.Rooms = data.Rooms[:1]
+	observation := &data.Rooms[0].Defects[0].Observation
+	observation.RepairPlan = &core.RepairPlan{
+		Details: core.RepairPlanDetails{
+			SeverityReason: "Повреждён финишный слой",
+			Work:           []string{"Снять повреждённую полосу"},
+			Materials:      []string{"Обои"},
+		},
+		Estimate: &core.RepairEstimate{
+			City: "Воронеж", AsOf: "2027-01-01", Status: "INCOMPLETE",
+			PricedSubtotal: core.MoneyRange{Low: "385.84", High: "385.84"},
+			Lines:          []core.EstimateLine{{Code: "GLUE", Status: "MISSING_PRICE"}},
+		},
+	}
+	rendered, err := HTML(data, nil, "ru", moscow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{"План ремонта", "Повреждён финишный слой", "Снять повреждённую полосу",
+		"Воронеж", "2027-01-01", "Смета неполная", "385.84 RUB", "Клей", "Цена отсутствует"} {
+		if !bytes.Contains(rendered, []byte(expected)) {
+			t.Errorf("missing %q", expected)
+		}
+	}
+	if bytes.Contains(rendered, []byte("<b>Итого</b>")) {
+		t.Error("partial estimate must not display an overall total")
+	}
+	observation.RepairPlan.Estimate.Status = "COMPLETE"
+	observation.RepairPlan.Estimate.Total = &core.MoneyRange{Low: "1830.00", High: "1840.00"}
+	rendered, err = HTML(data, nil, "en", moscow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(rendered, []byte("<b>Total</b> · 1830.00 – 1840.00 RUB")) {
+		t.Error("missing the confirmed total")
+	}
+}
+
 // sample is an inspection with a repeat comparison, two rooms and a defect with photos; rooms
 // repeat to make the report span several pages.
 func sample(photoIDs ...uuid.UUID) core.ReportData {
